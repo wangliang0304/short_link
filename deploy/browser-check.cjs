@@ -1,0 +1,25 @@
+const {chromium}=require('playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const context=await browser.newContext({permissions:['clipboard-read','clipboard-write']});
+ const page=await context.newPage();
+ await page.goto('http://127.0.0.1:28083/');
+ await page.getByRole('button',{name:'新增',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.locator('input').nth(0).fill('Browser-Code');
+ await dialog.locator('input').nth(1).fill('https://example.com/browser');
+ await dialog.getByRole('button',{name:'保存',exact:true}).click();
+ await page.getByRole('link',{name:'https://s.jokertest.eu.cc/Browser-Code',exact:true}).waitFor();
+ const row=page.locator('tr').filter({has:page.getByRole('link',{name:'https://s.jokertest.eu.cc/Browser-Code',exact:true})});
+ await row.getByRole('button',{name:'复制',exact:true}).click();
+ const copied=await page.evaluate(()=>navigator.clipboard.readText());
+ if(copied!=='https://s.jokertest.eu.cc/Browser-Code')throw new Error('Copy mismatch');
+ await page.getByRole('button',{name:'新增',exact:true}).click();
+ await dialog.locator('input').nth(0).fill('Browser-Code');
+ await dialog.locator('input').nth(1).fill('https://example.com/duplicate');
+ await dialog.getByRole('button',{name:'保存',exact:true}).click();
+ await page.getByText('该短码已被使用，请更换（已删除的短码也不重复使用）',{exact:true}).waitFor();
+ await page.screenshot({path:process.env.SCREENSHOT_PATH || '/tmp/short-link-ui.png',fullPage:true});
+ console.log('PASS browser create, full-link column, clipboard and duplicate error');
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});

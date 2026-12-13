@@ -1,0 +1,21 @@
+services:
+  backend:
+    image: short-link:custom
+    working_dir: /app/backend
+    command: ./backend
+    environment:
+      SHORT_BASE_URL: https://s.example.com
+    ports: ['127.0.0.1:18083:8083']
+    volumes:
+      - ./config/backend:/app/backend/conf:ro
+      - ./logs/backend:/app/backend/log
+    restart: unless-stopped
+  jump:
+    image: short-link:custom
+    working_dir: /app/jump
+    command: ./jump
+    ports: ['127.0.0.1:18082:8082']
+    volumes:
+      - ./config/jump:/app/jump/conf:ro
+      - ./logs/jump:/app/jump/log
+    restart: unless-stopped

@@ -71,7 +71,7 @@ export const constantRoutes = [
         component: Layout,
         children: [
             {
-                path: 'https://github.com/toolsetlink/durl',
+                path: 'https://github.com/wangliang0304/short_link',
                 meta: { title: 'github', icon: 'link' }
             }
         ]

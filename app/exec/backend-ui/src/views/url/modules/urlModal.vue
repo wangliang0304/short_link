@@ -13,11 +13,12 @@
       class="demo-addunit"
       label-width="100px"
     >
-      <el-form-item v-if="model.id" :label="'短链接:'" class="demo-input">
+      <el-form-item :label="'短码'" class="demo-input" prop="shortKey">
         <el-input
           v-model="formValue.shortKey"
-          :disabled="true"
-          placeholder="请输入"
+          :disabled="!!model.id"
+          placeholder="留空自动生成；自定义 3–32 位字母、数字、_、-"
+          maxlength="32"
         ></el-input>
       </el-form-item>
       <el-form-item :label="'原始链接'" class="demo-input" prop="fullUrl">
@@ -66,6 +67,9 @@ export default {
       theVisible: false,
       model: {},
       formRules: {
+        shortKey: [{ validator: (rule, value, callback) => {
+          if (!this.model.id && value && !/^[A-Za-z0-9_-]{3,32}$/.test(value)) { callback(new Error("请输入 3–32 位字母、数字、下划线或连字符")); } else { callback(); }
+        }, trigger: "blur" }],
         fullUrl: [
           { required: true, message: "请输入链接地址", trigger: "blur" },
         ],
@@ -91,7 +95,9 @@ export default {
   },
   methods: {
     show(data) {
-      this.model = Object.assign(this.model, data);
+      this.clearData();
+      this.$nextTick(() => { if (this.$refs.formValue) this.$refs.formValue.clearValidate(); });
+      this.model = Object.assign({}, data || {});
       if (data) {
         this.amendOrAdd = "编辑短链接";
       } else {
@@ -120,12 +126,13 @@ export default {
         if (valid) {
           const params = {};
           params.fullUrl = this.formValue.fullUrl;
+          if (!this.model.id) params.shortKey = this.formValue.shortKey;
           params.isFrozen = this.formValue.isFrozen;
           if (this.formValue.perpetual == 1) {
             params.expirationTime = 0;
           } else {
             params.expirationTime =
-              this.formValue.expirationTime.getTime() / 1000;
+              Math.floor(new Date(this.formValue.expirationTime).getTime() / 1000);
           }
 
           if (!this.model.id) {

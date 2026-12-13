@@ -98,7 +98,9 @@ func (c DBConf) InitDb() {
 // 功能:  获取任务最新一条数据的id
 // 输入参数:
 // 输出参数:
-//	   id
+//
+//	id
+//
 // 返回:
 // 实现描述:
 // 注意事项:
@@ -109,7 +111,7 @@ func (s *dbService) QueueLastId() (id int) {
 	return id
 }
 
-//GetQueueListById 获取需要处理的任务数据列表
+// GetQueueListById 获取需要处理的任务数据列表
 func (s *dbService) GetQueueListById(id int) []*GetQueueListByIdRe {
 	var returnList []*GetQueueListByIdRe
 
@@ -146,7 +148,9 @@ type GetCacheUrlAllByLimitRe struct {
 // 功能:  查询出符合条件的全部url
 // 输入参数:
 // 输出参数:
-//	   limit
+//
+//	limit
+//
 // 返回:
 // 实现描述:
 // 注意事项:
@@ -176,8 +180,10 @@ func (s *dbService) GetCacheUrlAllByLimit(limit int) []*GetCacheUrlAllByLimitRe 
 // 功能: 获取号码段
 // 输入参数:
 // 输出参数:
-//		Step: 步长
-//		MaxNum: 号码段开始值
+//
+//	Step: 步长
+//	MaxNum: 号码段开始值
+//
 // 返回:
 // 实现描述:
 // 注意事项:
@@ -211,9 +217,13 @@ type InsertUrlOneReq struct {
 // 函数名称: InsertUrlOne
 // 功能: 插入一条数据
 // 输入参数:
-//		urlStructReq: UrlStruct
+//
+//	urlStructReq: UrlStruct
+//
 // 输出参数:
-//		affected: id
+//
+//	affected: id
+//
 // 返回:
 // 实现描述:
 // 注意事项:
@@ -236,7 +246,9 @@ func (s *dbService) InsertUrlOne(urlStructReq *InsertUrlOneReq) (err error) {
 // 函数名称: DelUrlByShortNum
 // 功能: 通过shortNum删除数据
 // 输入参数:
-//		shortNum: shortNum
+//
+//	shortNum: shortNum
+//
 // 输出参数:
 // 返回: 操作结果
 // 实现描述:
@@ -256,11 +268,15 @@ func (s *dbService) DelUrlByShortNum(shortNum int) (reBool bool, err error) {
 // 函数名称: DelUrlById
 // 功能: 通过id删除url数据
 // 输入参数:
-//     id: 数据id
-//	   shortNum: 短链Key
+//
+//	    id: 数据id
+//		   shortNum: 短链Key
+//
 // 输出参数:
-//	   reBool bool
-//	   err error
+//
+//	reBool bool
+//	err error
+//
 // 返回: 删除结果
 // 实现描述:
 // 注意事项:
@@ -279,8 +295,10 @@ func (s *dbService) DelUrlById(id int, shortNum int) (reBool bool, err error) {
 // 函数名称: UpdateUrlByShortNum
 // 功能: 通过shortNum修改数据
 // 输入参数:
-//		shortNum: 短链num
-//		data
+//
+//	shortNum: 短链num
+//	data
+//
 // 输出参数:
 // 返回: 操作结果
 // 实现描述:
@@ -299,9 +317,11 @@ func (s *dbService) UpdateUrlByShortNum(shortNum int, data *map[string]interface
 // 函数名称: UpdateUrlById
 // 功能: 根据id修改url信息
 // 输入参数:
-//     id: url数据id
-//     shortNum: 短链key值
-//     data: 需要修改的信息内容
+//
+//	id: url数据id
+//	shortNum: 短链key值
+//	data: 需要修改的信息内容
+//
 // 输出参数:
 // 返回: 修改操作结果
 // 实现描述:
@@ -325,9 +345,13 @@ type getFullUrlByShortNumReq struct {
 // 函数名称: GetFullUrlByShortNum
 // 功能: 通过 ShortNum 获取 完整连接
 // 输入参数:
-//		ShortNum
+//
+//	ShortNum
+//
 // 输出参数:
-//		getFullUrlByShortNumReq
+//
+//	getFullUrlByShortNumReq
+//
 // 返回:
 // 实现描述:
 // 注意事项:
@@ -351,6 +375,7 @@ func (s *dbService) GetFullUrlByShortNum(shortNum int) *getFullUrlByShortNumReq 
 
 // GetShortUrlListRes url列表结构体
 type GetShortUrlListRes struct {
+	ShortCode      string `json:"shortCode"`
 	Id             int    `json:"id"`
 	ShortNum       int    `json:"shortNum"`
 	FullUrl        string `json:"fullUrl"`
@@ -364,9 +389,11 @@ type GetShortUrlListRes struct {
 // 函数名称: GetShortUrlList
 // 功能: 查询url列表数据
 // 输入参数:
-//     where：sql搜索条件
-//     page：页码
-//     size：每页展示条数
+//
+//	where：sql搜索条件
+//	page：页码
+//	size：每页展示条数
+//
 // 输出参数: []*GetShortUrlListRes
 // 返回: 返回结果
 // 实现描述:
@@ -384,6 +411,7 @@ func (s *dbService) GetShortUrlList(fields map[string]interface{}, page, size in
 			var one GetShortUrlListRes
 			one.Id = queueStruct.Id
 			one.ShortNum = queueStruct.ShortNum
+			one.ShortCode = queueStruct.ShortCode
 			one.FullUrl = queueStruct.FullUrl
 			one.ExpirationTime = queueStruct.ExpirationTime
 			one.IsFrozen = queueStruct.IsFrozen
@@ -400,7 +428,9 @@ func (s *dbService) GetShortUrlList(fields map[string]interface{}, page, size in
 // 函数名称: GetShortUrlListTotal
 // 功能: 查询url列表数据条数
 // 输入参数:
-//     where：业务搜索条件
+//
+//	where：业务搜索条件
+//
 // 输出参数:
 // 返回: 结果条数
 // 实现描述:
@@ -419,7 +449,9 @@ func (s *dbService) GetShortUrlListTotal(fields map[string]interface{}) int {
 // 函数名称: GetShortUrlInfo
 // 功能: 获取ShortUrl详情
 // 输入参数:
-//     where: 数据检索条件
+//
+//	where: 数据检索条件
+//
 // 输出参数: *GetShortUrlListRes
 // 返回: 检索条件
 // 实现描述:
@@ -435,6 +467,7 @@ func (s *dbService) GetShortUrlInfo(fields map[string]interface{}) *GetShortUrlL
 	if detail.Id != 0 {
 		returnRes.Id = detail.Id
 		returnRes.ShortNum = detail.ShortNum
+		returnRes.ShortCode = detail.ShortCode
 		returnRes.FullUrl = detail.FullUrl
 		returnRes.IsFrozen = detail.IsFrozen
 		returnRes.ExpirationTime = detail.ExpirationTime
@@ -448,7 +481,9 @@ func (s *dbService) GetShortUrlInfo(fields map[string]interface{}) *GetShortUrlL
 // 函数名称: GetAllShortUrl
 // 功能: 根据条件获取所有Url信息不带分页
 // 输入参数:
-//     where 检索条件
+//
+//	where 检索条件
+//
 // 输出参数:
 // 返回:
 // 实现描述:
@@ -466,6 +501,7 @@ func (s *dbService) GetAllShortUrl(fields map[string]interface{}) []*GetShortUrl
 			var One GetShortUrlListRes
 			One.Id = v.Id
 			One.ShortNum = v.ShortNum
+			One.ShortCode = v.ShortCode
 			One.FullUrl = v.FullUrl
 			One.IsFrozen = v.IsFrozen
 			One.CreateTime = v.CreateTime
@@ -480,9 +516,11 @@ func (s *dbService) GetAllShortUrl(fields map[string]interface{}) []*GetShortUrl
 // 函数名称: BatchUpdateUrlByIds
 // 功能: 根据UrlId 修改Url信息
 // 输入参数:
+//
 //		updateWhere: 修改限制条件
 //	    insertShortNum: 涉及修改Url的短链Key值
 //		updateData: 修改内容
+//
 // 输出参数:
 // 返回: 修改结果
 // 实现描述:
@@ -533,7 +571,9 @@ type GetBlacklistListRes struct {
 // 函数名称: GetBlacklistInfo
 // 功能: 获取黑名单详情
 // 输入参数:
-//     where: 数据检索条件
+//
+//	where: 数据检索条件
+//
 // 输出参数: *GetBlacklistListRes
 // 返回: 检索条件
 // 实现描述:
@@ -559,7 +599,9 @@ func (s *dbService) GetBlacklistInfo(fields map[string]interface{}) *GetBlacklis
 // 函数名称: UpdateBlacklistById
 // 功能: 根据id修改黑名单信息
 // 输入参数:
-//     id: Blacklist数据id
+//
+//	id: Blacklist数据id
+//
 // 输出参数:
 // 返回: 修改操作结果
 // 实现描述:
@@ -578,9 +620,11 @@ func (s *dbService) UpdateBlacklistById(id int, data map[string]interface{}) (re
 // 函数名称: GetBlacklistList
 // 功能: 查询黑名单列表数据
 // 输入参数:
-//     where：sql搜索条件
-//     page：页码
-//     size：每页展示条数
+//
+//	where：sql搜索条件
+//	page：页码
+//	size：每页展示条数
+//
 // 输出参数: []*GetBlacklistListRes
 // 返回: 返回结果
 // 实现描述:
@@ -610,7 +654,9 @@ func (s *dbService) GetBlacklistList(fields map[string]interface{}, page, size i
 // 函数名称: GetBlacklistListTotal
 // 功能: 查询黑名单列表数据条数
 // 输入参数:
-//     where：业务搜索条件
+//
+//	where：业务搜索条件
+//
 // 输出参数:
 // 返回: 结果条数
 // 实现描述:
@@ -628,10 +674,14 @@ func (s *dbService) GetBlacklistListTotal(fields map[string]interface{}) int {
 // DelBlacklistById
 // 功能: 通过id删除黑名单数据
 // 输入参数:
-//     id: 数据id
+//
+//	id: 数据id
+//
 // 输出参数:
-//	   reBool bool
-//	   err error
+//
+//	reBool bool
+//	err error
+//
 // 返回: 删除结果
 // 实现描述:
 // 注意事项:

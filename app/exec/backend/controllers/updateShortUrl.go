@@ -3,6 +3,7 @@ package controllers
 import (
 	"durl/app/share/comm"
 	"durl/app/share/dao/db"
+	"durl/app/share/tool"
 	"strconv"
 )
 
@@ -15,9 +16,11 @@ type updateShortUrlReq struct {
 // UpdateShortUrl
 // 功能: 根据短链修改短链接信息
 // 输入参数:
-//	   fullUrl: 原始url
-//	   isFrozen: 是否冻结
-//	   expirationTime: 过期时间
+//
+//	fullUrl: 原始url
+//	isFrozen: 是否冻结
+//	expirationTime: 过期时间
+//
 // 输出参数:
 // 返回: 返回请求结果
 // 实现描述:
@@ -28,6 +31,11 @@ func (c *BackendController) UpdateShortUrl() {
 	req := updateShortUrlReq{}
 	// 效验请求参数格式
 	c.BaseCheckParams(&req)
+	req.FullUrl = tool.DisposeUrlProto(req.FullUrl)
+	if !tool.ValidTargetURL(req.FullUrl) || req.ExpirationTime < 0 || (req.IsFrozen != 0 && req.IsFrozen != 1) {
+		c.FormatResp(400, 400, "请输入有效的网址、过期时间和冻结状态")
+		return
+	}
 
 	id := c.Ctx.Input.Param(":id")
 	intId, _ := strconv.Atoi(id)

@@ -61,6 +61,12 @@ func CheckMysqlTable() {
 				panic(tableName + " " + comm.MsgInitDbMysqlTable + ", errMsg: " + err.Error())
 			}
 
+			if tableName == NewUrl.TableName() {
+				if _, err := Engine.Exec("ALTER TABLE durl_url MODIFY short_code VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL"); err != nil {
+					panic(err)
+				}
+			}
+
 			if tableName == NewShortNum.TableName() {
 				// 添加短链号码段表数据
 				has, err := Engine.ID(1).Exist(&dbstruct.ShortNumStruct{})

@@ -10,6 +10,7 @@ import (
 type ShortUrlInfoRes struct {
 	Id             int    `json:"id"`
 	ShortKey       string `json:"shortKey"`
+	ShortUrl       string `json:"shortUrl"`
 	FullUrl        string `json:"fullUrl"`
 	ExpirationTime int    `json:"expirationTime"`
 	IsFrozen       int    `json:"isFrozen"`
@@ -21,7 +22,9 @@ type ShortUrlInfoRes struct {
 // 函数名称: GetShortUrlInfo
 // 功能: 获取url详情
 // 输入参数:
-//     id: 数据id
+//
+//	id: 数据id
+//
 // 输出参数:
 // 返回: 短链详情
 // 实现描述:
@@ -40,10 +43,11 @@ func (c *BackendController) GetShortUrlInfo() {
 		return
 	}
 	// 短链转化
-	shortKey := tool.Base62Encode(urlInfo.ShortNum)
+	shortKey := urlInfo.ShortCode
 	c.FormatInterfaceResp(comm.OK, comm.OK, comm.MsgOk, ShortUrlInfoRes{
 		Id:             urlInfo.Id,
 		ShortKey:       shortKey,
+		ShortUrl:       tool.FullShortURL(shortKey),
 		FullUrl:        urlInfo.FullUrl,
 		ExpirationTime: urlInfo.ExpirationTime,
 		IsFrozen:       urlInfo.IsFrozen,

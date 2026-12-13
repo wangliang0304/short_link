@@ -1,6 +1,6 @@
 module.exports = {
 
-  title: 'Vue Admin Template',
+  title: '短链管理',
 
   /**
    * @type {boolean} true | false

@@ -1,0 +1,22 @@
+FROM node:22-alpine AS frontend
+RUN apk add --no-cache python3 make g++
+WORKDIR /ui
+COPY app/exec/backend-ui/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY app/exec/backend-ui/ ./
+RUN NODE_OPTIONS=--openssl-legacy-provider npm run build:prod
+FROM golang:1.26-alpine AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY app ./app
+RUN CGO_ENABLED=0 go build -trimpath -o /out/backend ./app/exec/backend && CGO_ENABLED=0 go build -trimpath -o /out/jump ./app/exec/jump
+FROM alpine:3.23
+RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 durl
+COPY --from=builder /out/backend /app/backend/backend
+COPY --from=builder /out/jump /app/jump/jump
+COPY --from=frontend /ui/dist /app/backend/views/dist
+COPY app/exec/jump/views /app/jump/views
+RUN mkdir -p /app/backend/log /app/jump/log && chown -R 10001:10001 /app
+USER 10001:10001
+ENV RUN_MODE=prod TZ=Asia/Shanghai

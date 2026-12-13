@@ -17,7 +17,7 @@ func RouterHandler() {
 
 	web.Router("/cacheDetail", &controllers.Controller{}, "get:CacheDetail")
 
-	web.Router("/:jump([0-9a-zA-Z]+)", &controllers.Controller{}, "*:Jump")
+	web.Router("/:jump([0-9a-zA-Z_-]{1,32})", &controllers.Controller{}, "*:Jump")
 }
 
 // 定义404页面

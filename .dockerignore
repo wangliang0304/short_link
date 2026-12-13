@@ -1,0 +1,4 @@
+.git
+test/mysql/data
+**/node_modules
+**/dist

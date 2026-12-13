@@ -123,6 +123,12 @@
                             min-width="70"
                             prop="shortKey"
                         ></el-table-column>
+                        <el-table-column label="完整短链" min-width="330">
+                            <template slot-scope="scope">
+                                <a :href="scope.row.shortUrl" target="_blank" rel="noopener noreferrer">{{ scope.row.shortUrl }}</a>
+                                <el-button type="text" @click="copyShortUrl(scope.row.shortUrl)">复制</el-button>
+                            </template>
+                        </el-table-column>
                         <el-table-column
                             label="原始链接"
                             min-width="300"
@@ -296,6 +302,14 @@ export default {
         }
     },
     methods: {
+        async copyShortUrl(url) {
+            try {
+                await navigator.clipboard.writeText(url);
+                this.$message.success('完整短链已复制');
+            } catch (error) {
+                this.$message.error('复制失败，请选中链接手动复制');
+            }
+        },
         // 获取筛选条件
         filterData() {
             this.pageNum = 1;
@@ -342,6 +356,7 @@ export default {
                     id: v.id,
                     isFrozen: v.isFrozen ? '是' : '否',
                     shortKey: v.shortKey,
+                    shortUrl: v.shortUrl,
                     updateTime: dateFormat(v.updateTime)
                 };
             });

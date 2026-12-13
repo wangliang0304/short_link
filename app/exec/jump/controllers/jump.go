@@ -4,8 +4,8 @@ import (
 	"durl/app/share/comm"
 	"durl/app/share/dao/cache"
 	"durl/app/share/dao/db"
+	dbstruct "durl/app/share/dao/db/struct"
 	"durl/app/share/tool"
-	"fmt"
 	"github.com/beego/beego/v2/core/config"
 	"net/http"
 )
@@ -21,32 +21,18 @@ import (
 // 作者: # ang.song # 2020/12/07 5:44 下午 #
 func (c *Controller) Jump() {
 	shortKey := c.Ctx.Input.Param(":jump")
-	shortNum := tool.Base62Decode(shortKey)
-
-	// 判断缓存是否存在数据
-	if fullUrl, ok := cache.NewUrlListCache().Gget(shortNum); ok {
-		reStatusFound(c, fmt.Sprint(fullUrl))
+	// Query the unique code directly: updates, expiration and deletion take effect
+	// immediately, including previously nonexistent or frozen codes.
+	var urlDetail dbstruct.UrlStruct
+	found, err := db.Engine.Where("short_code = ? AND is_del = 0 AND is_frozen = 0 AND (expiration_time = 0 OR expiration_time > ?)", shortKey, tool.TimeNowUnix()).Get(&urlDetail)
+	if err != nil {
+		c.CustomAbort(503, "Service temporarily unavailable")
 		return
 	}
-
-	// 判断错误url缓存是否存在, 如果存在返回404
-	if _, ok := cache.NewUrlListCache().Bget(shortKey); ok {
-		cache.NewUrlListCache().Badd(shortKey, "", (tool.TimeNowUnix()+600)*1000)
+	if !found {
 		reStatusNotFound(c)
 		return
 	}
-
-	// 查询数据库
-	urlDetail := db.NewDbService().GetFullUrlByShortNum(shortNum)
-	// 跳转到 404 页面
-	if urlDetail == nil {
-		cache.NewUrlListCache().Badd(shortKey, "", (tool.TimeNowUnix()+600)*1000)
-		reStatusNotFound(c)
-		return
-	}
-
-	cache.NewUrlListCache().Gadd(shortNum, urlDetail.FullUrl, int64(urlDetail.ExpirationTime*1000))
-	cache.NewUrlListCache().Gget(shortNum)
 
 	reStatusFound(c, urlDetail.FullUrl)
 	return

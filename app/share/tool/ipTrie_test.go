@@ -358,7 +358,7 @@ func BenchmarkIpv4ToByte5(b *testing.B) { benchmarkIpv4ToByte(b, "123fdsf") }
 // 实现描述:
 // 注意事项:
 // 作者: # leon # 2022/1/7 5:31 下午 #
-func ExampleIpv4ToByte() {
+func Example_ipv4ToByte() {
 	fmt.Println(ipv4ToByte("127.0.0.1"))
 	// Output:
 	// [127 0 0 1] <nil>

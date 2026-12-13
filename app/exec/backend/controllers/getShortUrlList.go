@@ -19,6 +19,7 @@ type getShortUrlListReq struct {
 type getShortUrlListDataResp struct {
 	Id             int    `json:"id"`
 	ShortKey       string `json:"shortKey"`
+	ShortUrl       string `json:"shortUrl"`
 	FullUrl        string `json:"fullUrl"`
 	ExpirationTime int    `json:"expirationTime"`
 	IsFrozen       int    `json:"isFrozen"`
@@ -30,9 +31,11 @@ type getShortUrlListDataResp struct {
 // 函数名称: GetShortUrlList
 // 功能: 分页获取url数据
 // 输入参数:
-//   	shortUrl: 原始url
-//		page: 页码  默认1
-//		size: 每页展示条数 默认 20  最大500
+//
+//	  	shortUrl: 原始url
+//			page: 页码  默认1
+//			size: 每页展示条数 默认 20  最大500
+//
 // 输出参数:
 // 返回: 返回请求结果
 // 实现描述:
@@ -76,7 +79,8 @@ func (c *BackendController) GetShortUrlList() {
 		for _, queueStruct := range data {
 			var One getShortUrlListDataResp
 			One.Id = queueStruct.Id
-			One.ShortKey = tool.Base62Encode(queueStruct.ShortNum)
+			One.ShortKey = queueStruct.ShortCode
+			One.ShortUrl = tool.FullShortURL(queueStruct.ShortCode)
 			One.FullUrl = queueStruct.FullUrl
 			One.ExpirationTime = queueStruct.ExpirationTime
 			One.IsFrozen = queueStruct.IsFrozen

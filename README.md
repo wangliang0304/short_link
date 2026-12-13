@@ -87,3 +87,9 @@ backend: 为后台管理页面,可管理短链接与黑名单. 可作为公司�
 
 
 
+
+## Fork enhancements: custom codes and complete links
+
+This fork supports optional case-sensitive custom short codes, database-enforced uniqueness,
+and complete short-link display/copying in the admin UI. Existing codes are preserved by an
+explicit migration. See [deployment and migration instructions](deploy/README.md).

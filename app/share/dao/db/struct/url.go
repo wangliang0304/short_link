@@ -8,6 +8,7 @@ import (
 )
 
 type UrlStruct struct {
+	ShortCode      string `xorm:"varchar(32) notnull unique"`
 	Id             int    `xorm:" int pk notnull autoincr"`
 	ShortNum       int    `xorm:" int notnull index"`
 	FullUrl        string `xorm:" varchar(2048) default('') notnull"`
@@ -36,9 +37,13 @@ const (
 // 函数名称: GetFullUrlByShortNum
 // 功能: 通过 ShortNum 获取 完整连接
 // 输入参数:
-//		ShortNum
+//
+//	ShortNum
+//
 // 输出参数:
-//		urlDetail: UrlStruct
+//
+//	urlDetail: UrlStruct
+//
 // 返回:
 // 实现描述:
 // 注意事项:
@@ -61,9 +66,13 @@ func GetFullUrlByShortNum(engine *xorm.EngineGroup, shortNum int) (*UrlStruct, e
 // 函数名称: GetCacheUrlAllByLimit
 // 功能: 查询出符合条件的limit条url
 // 输入参数:
-//		limit
+//
+//	limit
+//
 // 输出参数:
-//		urlList: []UrlStruct
+//
+//	urlList: []UrlStruct
+//
 // 返回:
 // 实现描述:
 // 注意事项:
@@ -79,12 +88,16 @@ func GetCacheUrlAllByLimit(engine *xorm.EngineGroup, limit int) (*[]UrlStruct, e
 	return &urlList, err
 }
 
-//InsertUrlOne
+// InsertUrlOne
 // 功能: 插入一条数据
 // 输入参数:
-//		urlStructReq: UrlStruct
+//
+//	urlStructReq: UrlStruct
+//
 // 输出参数:
-//		affected: id
+//
+//	affected: id
+//
 // 返回:
 // 实现描述:
 // 注意事项:
@@ -93,6 +106,10 @@ func InsertUrlOne(engine *xorm.EngineGroup, urlStructReq UrlStruct) (int, error)
 	url := new(UrlStruct)
 	url.FullUrl = urlStructReq.FullUrl
 	url.ShortNum = urlStructReq.ShortNum
+	url.ShortCode = urlStructReq.ShortCode
+	if url.ShortCode == "" {
+		url.ShortCode = tool.Base62Encode(urlStructReq.ShortNum)
+	}
 	url.ExpirationTime = urlStructReq.ExpirationTime
 	affected, err := engine.Insert(url)
 	return int(affected), err
@@ -102,7 +119,9 @@ func InsertUrlOne(engine *xorm.EngineGroup, urlStructReq UrlStruct) (int, error)
 // 函数名称: DelUrlByShortNum
 // 功能: 通过shortNum删除数据
 // 输入参数:
-//		shortNum: shortNum
+//
+//	shortNum: shortNum
+//
 // 输出参数:
 // 返回: 操作结果
 // 实现描述:
@@ -145,8 +164,10 @@ func DelUrlByShortNum(engine *xorm.EngineGroup, shortNum int) (bool, error) {
 // 函数名称: DelUrlById
 // 功能: 通过id删除数据
 // 输入参数:
-//     id: 数据id
-//	   shortNum: 短链num
+//
+//	    id: 数据id
+//		   shortNum: 短链num
+//
 // 输出参数:
 // 返回: 操作结果
 // 实现描述:
@@ -190,8 +211,10 @@ func DelUrlById(engine *xorm.EngineGroup, id int, shortNum int) (bool, error) {
 // 函数名称: UpdateUrlByShortNum
 // 功能: 通过shortNum修改数据
 // 输入参数:
-//		shortNum: 短链num
-//		data
+//
+//	shortNum: 短链num
+//	data
+//
 // 输出参数:
 // 返回: 操作结果
 // 实现描述:
@@ -249,8 +272,10 @@ func UpdateUrlByShortNum(engine *xorm.EngineGroup, shortNum int, data *map[strin
 // 函数名称: UpdateUrlById
 // 功能: 通过Id修改数据
 // 输入参数:
-//		id
-//		data
+//
+//	id
+//	data
+//
 // 输出参数:
 // 返回: 操作结果
 // 实现描述:
@@ -290,9 +315,11 @@ func UpdateUrlById(engine *xorm.EngineGroup, id int, shortNum int, data *map[str
 // 函数名称: GetShortUrlList
 // 功能: 查询出符合条件url列表信息
 // 输入参数:
-//	   where: 业务搜索条件
-//     page: 页码
-//	   size: 每页展示条数
+//
+//		   where: 业务搜索条件
+//	    page: 页码
+//		   size: 每页展示条数
+//
 // 输出参数: []UrlStruct
 // 返回: 符合条件数据
 // 实现描述:
@@ -304,8 +331,7 @@ func GetShortUrlList(engine *xorm.EngineGroup, fields map[string]interface{}, pa
 	q := engine.Where("is_del = ? ", UrlIsDelNo)
 	if fields["shortKey"] != nil {
 		// 格式转换
-		shortNum := tool.Base62Decode(fields["shortKey"].(string))
-		q.And(builder.Eq{"short_num": shortNum})
+		q.And(builder.Eq{"short_code": fields["shortKey"].(string)})
 	}
 	if fields["fullUrl"] != nil {
 		q.And(builder.Like{"full_url", fields["fullUrl"].(string)})
@@ -328,10 +354,14 @@ func GetShortUrlList(engine *xorm.EngineGroup, fields map[string]interface{}, pa
 // 函数名称: GetShortUrlListTotal
 // 功能:  查询出符合条件url列表信息条数
 // 输入参数:
-//     where: 业务搜索条件
+//
+//	where: 业务搜索条件
+//
 // 输出参数:
-//	   结果条数
-//     error
+//
+//		   结果条数
+//	    error
+//
 // 返回:
 // 实现描述:
 // 注意事项:
@@ -345,8 +375,7 @@ func GetShortUrlListTotal(engine *xorm.EngineGroup, fields map[string]interface{
 	}
 	if fields["shortKey"] != nil {
 		// 格式转换
-		shortNum := tool.Base62Decode(fields["shortKey"].(string))
-		q.And(builder.Eq{"short_num": shortNum})
+		q.And(builder.Eq{"short_code": fields["shortKey"].(string)})
 	}
 	if fields["shortNum"] != nil {
 		// 格式转换
@@ -370,10 +399,14 @@ func GetShortUrlListTotal(engine *xorm.EngineGroup, fields map[string]interface{
 // 函数名称: GetShortUrlInfo
 // 功能: 获取单条ShortUrl详情
 // 输入参数:
-//     where: 检索条件
+//
+//	where: 检索条件
+//
 // 输出参数:
-//	   *UrlStruct: Url结构
-//	   error
+//
+//	*UrlStruct: Url结构
+//	error
+//
 // 返回: 检索结果
 // 实现描述:
 // 注意事项:
@@ -393,7 +426,9 @@ func GetShortUrlInfo(engine *xorm.EngineGroup, fields map[string]interface{}) (*
 // 函数名称: GetAllShortUrl
 // 功能: 获取检索Url信息无条数限制
 // 输入参数:
-//     where: 检索条件
+//
+//	where: 检索条件
+//
 // 输出参数:
 // 返回:
 // 实现描述:
@@ -414,9 +449,11 @@ func GetAllShortUrl(engine *xorm.EngineGroup, fields map[string]interface{}) (*[
 // 函数名称: BatchUpdateUrlByIds
 // 功能: 根据UrlId 修改Url信息
 // 输入参数:
+//
 //		updateWhere: 修改限制条件
 //	    insertShortNum: 涉及修改Url的短链Key值
 //		updateData: 修改内容
+//
 // 输出参数:
 // 返回: 修改结果
 // 实现描述:

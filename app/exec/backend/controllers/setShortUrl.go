@@ -1,68 +1,39 @@
 package controllers
 
 import (
-	"durl/app/share/comm"
 	"durl/app/share/dao/db"
+	dbstruct "durl/app/share/dao/db/struct"
 	"durl/app/share/tool"
-
-	"github.com/beego/beego/v2/core/logs"
+	"errors"
 )
 
 type setShortUrlReq struct {
 	FullUrl        string `form:"fullUrl" valid:"Required"`
+	ShortKey       string `form:"shortKey"`
 	IsFrozen       int    `form:"isFrozen"`
 	ExpirationTime int    `form:"expirationTime"`
 }
 
-type setShortUrlDataResp struct {
-	ShortKey       string `json:"shortKey"`
-	FullUrl        string `json:"fullUrl"`
-	ExpirationTime int    `json:"expirationTime"`
-}
-
-// SetShortUrl
-// 函数名称: SetShortUrl
-// 功能: 根据 单个fullUrl设置短链
-// 输入参数:
-//		fullUrl: 原始url
-//		expirationTime: 过期时间
-// 输出参数:
-// 返回: 返回请求结果
-// 实现描述:
-// 注意事项:
-// 作者: # ang.song # 2021-11-17 15:15:42 #
 func (c *BackendController) SetShortUrl() {
 	req := setShortUrlReq{}
-	// 效验请求参数格式
 	c.BaseCheckParams(&req)
-
-	// 处理url
-	req.FullUrl = tool.DisposeUrlProto(req.FullUrl)
-
-	// 消耗池中的短链
-	shortNum := ReturnShortNumOne()
-
-	// 数据放入数据库
-	var UrlOne db.InsertUrlOneReq
-	UrlOne.ShortNum = shortNum
-	UrlOne.FullUrl = req.FullUrl
-	UrlOne.ExpirationTime = req.ExpirationTime
-	err := db.NewDbService().InsertUrlOne(&UrlOne)
-	if err != nil {
-		logs.Error("Action SetShortUrl, err: ", err.Error())
-		c.ErrorMessage(comm.ErrSysDb, comm.MsgNotOk)
+	if req.ShortKey != "" && !tool.ValidCustomCode(req.ShortKey) {
+		c.FormatResp(400, 400, "短码须为 3–32 位字母、数字、下划线或连字符，且不能使用系统保留名称")
 		return
 	}
-
-	// 拼接url
-	shortKey := tool.Base62Encode(shortNum)
-
-	data := &setShortUrlDataResp{
-		FullUrl:        req.FullUrl,
-		ShortKey:       shortKey,
-		ExpirationTime: req.ExpirationTime,
+	req.FullUrl = tool.DisposeUrlProto(req.FullUrl)
+	if !tool.ValidTargetURL(req.FullUrl) || req.ExpirationTime < 0 || (req.IsFrozen != 0 && req.IsFrozen != 1) {
+		c.FormatResp(400, 400, "请输入有效的 HTTP/HTTPS 地址和有效的过期时间、冻结状态")
+		return
 	}
-
-	c.FormatInterfaceResp(comm.OK, comm.OK, comm.MsgOk, data)
-	return
+	row, err := dbstruct.CreateShortURL(db.Engine, req.ShortKey, req.FullUrl, req.ExpirationTime, req.IsFrozen)
+	if errors.Is(err, dbstruct.ErrCodeConflict) {
+		c.FormatResp(409, 409, "该短码已被使用，请更换（已删除的短码也不重复使用）")
+		return
+	}
+	if err != nil {
+		c.FormatResp(500, 500, "创建短链失败，请稍后重试")
+		return
+	}
+	c.FormatInterfaceResp(200, 200, "成功", map[string]interface{}{"id": row.Id, "shortKey": row.ShortCode, "shortUrl": tool.FullShortURL(row.ShortCode), "fullUrl": row.FullUrl, "expirationTime": row.ExpirationTime})
 }
