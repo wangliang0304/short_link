@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>用户与额度管理</title><link rel="stylesheet" href="/members/style.css">
+<header><div class="logo"><b>↗</b>用户与额度管理</div><a href="/">返回短链后台</a></header>
+<main><nav id="tabs"></nav>
+<section>
+<form id="issue" hidden>
+<div class="row"><label>生成张数<input name="count" type="number" min="1" max="500" value="1" required></label><label id="kind">长期额度类型<select name="kind"><option value="random">随机</option><option value="custom">自定义</option></select></label><label id="qty">每张条数<input name="quantity" type="number" min="1" max="4294967295" value="1" required></label><label class="grow">备注<input name="remark" maxlength="200"></label><button class="primary">批量生成</button></div></form>
+<form id="settings" hidden><label>购买兑换码入口<input name="purchase" required maxlength="500" placeholder="https:// 开头的卡台网址或联系说明"></label><button class="primary">保存设置</button></form>
+<form id="search" class="row space"><input id="q" placeholder="搜索用户名"><button>搜索</button></form>
+<div class="scroll" id="table"></div><div class="row" id="pager"><button id="prev">上一页</button><small id="num"></small><button id="next">下一页</button></div>
+</section></main>
+<dialog id="codes"><h2>生成成功</h2><p>完整码只显示一次，请立即复制或导出。</p><textarea id="plain" readonly></textarea><div class="row"><button id="copy">复制全部</button><a class="btn" id="download" download="codes.txt">导出 TXT</a><button onclick="$('codes').close()">关闭</button></div></dialog>
+<dialog id="edit"><h2 id="editName"></h2><form id="adjust"><label>调整类型<select name="kind"><option value="random">长期随机</option><option value="custom">长期自定义</option></select></label><label>数量（减少请输入负数）<input type="number" required name="quantity"></label><label>调整原因<input required maxlength="200" name="remark"></label><p class="bad error"></p><div class="row"><button class="primary">确认调整</button><button type="button" onclick="$('edit').close()">取消</button></div></form></dialog>
+<div role="status" id="toast"></div><script src="/members/common.js"></script><script>
+const titles={users:'用户管理',invite:'邀请码',redeem:'兑换码',links:'短链归属',logs:'额度流水',settings:'购买设置'}
+let tab='users',uid,downloadURL
+function action(i,name){return '<button data-i="'+i+'">'+name+'</button>'}
+async function load(){
+ const current=tab,issue=['invite','redeem'].includes(tab)
+ $('tabs').innerHTML=Object.keys(titles).map(k=>'<button data-tab="'+k+'" class="'+(k===tab?'active':'')+'">'+titles[k]+'</button>').join('')
+ $('issue').hidden=!issue;$('qty').hidden=$('kind').hidden=tab!=='redeem'
+ $('search').hidden=issue||tab==='settings';$('pager').hidden=$('table').hidden=tab==='settings';$('settings').hidden=tab!=='settings'
+ const data=await api(tab+'?page='+page+'&q='+encodeURIComponent($('q').value));if(current!==tab)return
+ if(tab==='settings'){$('settings').elements.purchase.value=data.purchase;return}
+ const rows=data.rows;pagination(data.more)
+ if(issue)table(['编号','掩码','权益','状态','使用人','使用时间','生成时间','备注','操作'],rows.map((x,i)=>[x.id,x.mask,x.kind?kinds[x.kind]+' × '+x.quantity:'注册',({ready:'未使用',used:'已使用',void:'已作废'})[x.status],esc(x.username),x.used_at?date(x.used_at):'—',date(x.created_at),esc(x.remark),x.status==='ready'?action(i,'作废'):'']))
+ if(tab==='users')table(['用户','体验','长期随机','长期自定义','状态','注册时间','操作'],rows.map((x,i)=>[esc(x.username),!+x.trial_remaining?'已用完':x.trial_expired_at*1000<=Date.now()?'已过期':'1 · '+date(x.trial_expired_at),x.random_remaining,x.custom_remaining,+x.frozen?'冻结':'正常',date(x.created_at),['调整额度',+x.frozen?'解冻':'冻结','重置密码','查看流水'].map(a=>action(i,a)).join('')]))
+ if(tab==='logs')table(['用户','类型','变化','余额','原因','操作人','关联 ID','时间'],rows.map(x=>[esc(x.username),kinds[x.quota_type],x.delta,x.balance_after,esc(x.reason),esc(x.operator),x.ref_id,date(x.created_at)]))
+ if(tab==='links')table(['创建人','短链','消耗','状态','到期时间','备注'],rows.map(x=>[esc(x.owner),linkCell(x),kinds[x.quota_type]||'后台免扣',statusOf(x),date(x.expiration_time),esc(x.remark)]))
+ $('table').onclick=async e=>{
+ const x=rows[e.target.dataset.i];if(!x||current!==tab)return
+ const a=e.target.textContent,d={id:+x.id}
+ if(a==='查看流水'){tab='logs';page=0;$('q').value=x.username;return load()}
+ if(a==='调整额度'){uid=d.id;$('adjust').reset();$('adjust').querySelector('.error').textContent='';$('editName').textContent='调整 '+x.username+' 的余额';$('edit').showModal();return}
+ if(a==='重置密码'){d.password=prompt('设置新密码（8–72 字节）');if(!d.password)return;d.action='reset'}
+ else{if(!confirm('确认'+a+' '+(x.username||x.mask)+'？'))return;d.action=issue?'void':'freeze';d.frozen=a==='冻结'}
+ await api(current,d);toast('已完成');await load()
+ }
+}
+$('tabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;page=0;$('q').value='';load()}}
+bind('adjust',async d=>{await api('users',{...d,quantity:+d.quantity,id:uid,action:'adjust',requestId:crypto.randomUUID()});$('edit').close();await load()})
+bind('settings',async d=>{await api('settings',d);toast('已保存')})
+bind('issue',async d=>{
+ const v=await api(tab,{...d,count:+d.count,quantity:+d.quantity,action:'generate'})
+ $('plain').value=v.codes.join('\n');downloadURL=URL.createObjectURL(new Blob([$('plain').value],{type:'text/plain'}));$('download').href=downloadURL;$('codes').showModal();page=0;await load()
+})
+$('codes').onclose=()=>{URL.revokeObjectURL(downloadURL);$('plain').value=''}
+$('copy').onclick=async()=>{await navigator.clipboard.writeText($('plain').value);$('copy').textContent='已复制';setTimeout(()=>$('copy').textContent='复制全部',1500)}
+paging(load);load()
+</script></html>

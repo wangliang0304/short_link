@@ -1,21 +1,78 @@
 services:
   backend:
-    image: short-link:custom
-    working_dir: /app/backend
-    command: ./backend
+    image: durl-local:portal-v1
+    container_name: durl-backend
     environment:
       SHORT_BASE_URL: https://s.example.com
+    working_dir: /app/backend
+    command: ./backend
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1
     ports: ['127.0.0.1:18083:8083']
     volumes:
       - ./config/backend:/app/backend/conf:ro
       - ./logs/backend:/app/backend/log
-    restart: unless-stopped
+    networks: [durl]
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: {max-size: '10m', max-file: '3'}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:8083/ || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
   jump:
-    image: short-link:custom
+    image: durl-local:portal-v1
+    container_name: durl-jump
     working_dir: /app/jump
     command: ./jump
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1
     ports: ['127.0.0.1:18082:8082']
     volumes:
       - ./config/jump:/app/jump/conf:ro
       - ./logs/jump:/app/jump/log
+    networks: [durl]
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: {max-size: '10m', max-file: '3'}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:8082/cacheDetail || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  portal:
+    image: durl-local:portal-v1
+    container_name: durl-portal
+    working_dir: /app/portal
+    command: ./portal
+    environment:
+      SHORT_BASE_URL: https://s.example.com
+      ADMIN_BASE_URL: https://s-admin.example.com
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1
+    ports: ['127.0.0.1:18084:8084', '127.0.0.1:18085:8085']
+    volumes:
+      - ./config/backend/db.conf:/app/portal/conf/db.conf:ro
+    networks: [durl]
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: {max-size: '10m', max-file: '3'}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:8084/health || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+networks:
+  durl:
+    external: true
+    name: durl-network

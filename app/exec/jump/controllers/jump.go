@@ -24,7 +24,7 @@ func (c *Controller) Jump() {
 	// Query the unique code directly: updates, expiration and deletion take effect
 	// immediately, including previously nonexistent or frozen codes.
 	var urlDetail dbstruct.UrlStruct
-	found, err := db.Engine.Where("short_code = ? AND is_del = 0 AND is_frozen = 0 AND (expiration_time = 0 OR expiration_time > ?)", shortKey, tool.TimeNowUnix()).Get(&urlDetail)
+	found, err := db.Engine.Where("short_code = ? AND is_del = 0 AND is_disabled = 0 AND is_frozen = 0 AND (expiration_time = 0 OR expiration_time > ?)", shortKey, tool.TimeNowUnix()).Get(&urlDetail)
 	if err != nil {
 		c.CustomAbort(503, "Service temporarily unavailable")
 		return

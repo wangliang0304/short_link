@@ -10,9 +10,11 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY app ./app
+RUN CGO_ENABLED=0 go build -trimpath -o /out/portal ./app/exec/portal
 RUN CGO_ENABLED=0 go build -trimpath -o /out/backend ./app/exec/backend && CGO_ENABLED=0 go build -trimpath -o /out/jump ./app/exec/jump
 FROM alpine:3.23
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 durl
+COPY --from=builder /out/portal /app/portal/portal
 COPY --from=builder /out/backend /app/backend/backend
 COPY --from=builder /out/jump /app/jump/jump
 COPY --from=frontend /ui/dist /app/backend/views/dist
