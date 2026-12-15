@@ -40,8 +40,8 @@ ca=call('register',a)
 call('register',dict(b,username=a['username']),expect=409)
 cb=call('register',b)
 def balances(c):return call('me',cookie=c)['balances']
-assert balances(ca)['trial']==1 and abs(balances(ca)['until']-time.time()-259200)<3
-print('PASS invite required, void, concurrent use, duplicate username rollback, registration 72h')
+assert balances(ca)['trial']==1 and abs(balances(ca)['until']-time.time()-1209600)<3
+print('PASS invite required, void, concurrent use, duplicate username rollback, registration 14d')
 def create(mode='random',term='permanent',code=''):
     return dict(mode=mode,term=term,target='https://example.org/demo',customCode=code,remark='中文测试',requestId=key())
 def redeem(c,k,n):
@@ -64,18 +64,18 @@ redeem(ca,'custom',1)
 redeem(ca,'custom',2)
 assert balances(ca)['custom']==3
 call('links',create(),ca,expect=409)
-trial=create('custom','trial_3d',key())
+trial=create('custom','trial_7d',key())
 v=call('links',trial,ca)
-assert abs(v['expires']-time.time()-259200)<3 and v['kind']=='trial'
+assert abs(v['expires']-time.time()-604800)<3 and v['kind']=='trial'
 assert call('links',trial,ca)['id']==v['id']
 call('links',dict(trial,remark='changed'),ca,expect=409)
-assert call('links',create(term='trial_3d'),ca,expect=409)['error']=='TRIAL_USED'
+assert call('links',create(term='trial_7d'),ca,expect=409)['error']=='TRIAL_USED'
 assert call('links',create('custom',code=trial['customCode']),ca,expect=409)['error']=='CODE_TAKEN'
 assert balances(ca)['custom']==3
 long=call('links',create('custom',code=key()),ca)
 assert long['expires']==0 and balances(ca)['custom']==2
-assert call('links',create(term='trial_3d'),cb)['kind']=='trial'
-assert call('links',create('custom','trial_3d',key()),cb,expect=409)['error']=='TRIAL_USED'
+assert call('links',create(term='trial_7d'),cb)['kind']=='trial'
+assert call('links',create('custom','trial_7d',key()),cb,expect=409)['error']=='TRIAL_USED'
 call('links',dict(create(),target=public+'/abc'),ca,expect=422)
 assert len(call('links',cookie=cb)['rows'])==1
 print('PASS four combinations, expiry, replay, conflict rollback, independence, ownership')

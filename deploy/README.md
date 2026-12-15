@@ -28,8 +28,16 @@ Browser acceptance: install Playwright in a test environment and run `node deplo
 
 After backing up and completing the legacy migration, run portal.sql once in the application database. Deploy the compose and Nginx examples with your own hostnames and credentials. Keep the management listener on a trusted private network behind the authenticated proxy, which must replace X-Admin with the authenticated username. Use HTTPS for the session cookie and set both origin environment variables without trailing slashes.
 
-Open /members/ on the admin host to generate one-time invites, export codes immediately, manage users, inspect balances and set the purchase URL or contact instructions. Each account has one active session. The public root and /app/ serve the workbench. Trial creation and trial redirect windows each last 72 hours. Permanent balances never substitute for one another.
+Open /members/ on the admin host to generate one-time invites, export codes immediately, manage users, inspect balances and set the purchase URL or contact instructions. Each account has one active session. The public root and /app/ serve the workbench. Trial creation is available for 14 days after signup; each trial link lasts 7 days after creation. Permanent balances never substitute for one another.
 
 For integration checks use isolated MySQL with an empty migrated schema and the four loopback ports 28082–28085 for jump, backend, portal and management. Run python3 deploy/test_portal.py and node deploy/portal-browser.cjs with Playwright. test_portal_edges.py includes the API tests and requires a disposable sl-v1-testdb container with a test-only /tmp/db.cnf. It deliberately interrupts sequence allocation during a rollback test. Never run these tests against production.
 
 To suspend new activity remove the Portal and members routes and reload Nginx. Keep the migrated database and V1 Jump running to preserve disabled-link behavior. Retain the quota ledger and new records.
+
+## Trial extension and permanent conversion
+
+Apply `deploy/trial_7d.sql` after backing up and stopping Portal writes. It extends only exact former default deadlines from the original signup/creation time; consumed quotas, deleted links, custom expiration overrides and permanent links are preserved. Re-running is safe. Older clients sending `trial_3d` are accepted as an alias for the new 7-day trial.
+
+`POST /app/api/links/{id}/permanent` accepts an empty JSON object. The server derives random/custom quota from the stored link type, checks ownership and freeze/deletion, and atomically debits one unit, clears expiry and records an `upgrade` ledger entry. Expired trials may convert; disabled links remain disabled. Retries on the same converted link succeed without further debit. `quota_type=trial` preserves the creation source; expiry zero identifies conversion. No new schema columns are needed.
+
+Run `python3 deploy/test_trial_upgrade.py` against disposable services (includes the existing API/expiry tests) and `node deploy/portal-browser.cjs` for browser coverage.

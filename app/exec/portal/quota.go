@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -104,7 +105,7 @@ func randomCode() string {
 	return string(b[:])
 }
 func createLink(tx *sql.Tx, u *user, p request) (string, int64) {
-	require(p.Term == "trial_3d" || p.Term == "permanent")
+	require(p.Term == "trial_7d" || p.Term == "trial_3d" || p.Term == "permanent")
 	require(p.Mode == "custom" && tool.ValidCustomCode(p.CustomCode) || p.Mode == "random" && p.CustomCode == "")
 	require(len([]rune(p.Remark)) <= 200 && tool.ValidTargetURL(p.Target) && !strings.ContainsAny(p.Target, " \\"))
 	target, _ := url.Parse(p.Target)
@@ -114,12 +115,12 @@ func createLink(tx *sql.Tx, u *user, p request) (string, int64) {
 	}
 	k := p.Mode
 	var expiry int64
-	if p.Term == "trial_3d" {
+	if p.Term == "trial_7d" || p.Term == "trial_3d" {
 		k = "trial"
 	}
 	t := now()
 	if k == "trial" {
-		expiry = t + trialSeconds
+		expiry = t + trialLinkSeconds
 	}
 	balances := u.balances()
 	if balances[k].(int64) == 0 {
@@ -161,4 +162,37 @@ func createLink(tx *sql.Tx, u *user, p request) (string, int64) {
 	}
 	fail(503, "短码生成失败，请重试")
 	return "", 0
+}
+
+// The caller locks the user first. Link state makes retries idempotent even
+// across different browsers; the debit, update and ledger commit together.
+func upgradeLink(tx *sql.Tx, u *user, id int64) obj {
+	var code, kind, source string
+	var expiry int64
+	var frozen bool
+	err := tx.QueryRow("SELECT short_code,code_type,quota_type,expiration_time,is_frozen FROM durl_url WHERE id=? AND user_id=? AND is_del=0 FOR UPDATE", id, u.id).Scan(&code, &kind, &source, &expiry, &frozen)
+	if err == sql.ErrNoRows {
+		fail(404, "短链不存在")
+	}
+	check(err)
+	if source != "trial" {
+		fail(409, "仅体验短链支持转为长期")
+	}
+	if frozen {
+		fail(409, "短链已被管理员冻结，请联系管理员")
+	}
+	require(kind == "random" || kind == "custom")
+	charged := false
+	if expiry != 0 {
+		if u.balances()[kind].(int64) == 0 {
+			panic(failure{409, obj{"error": "QUOTA_INSUFFICIENT", "requiredQuota": kind, "purchaseType": kind, "balances": u.balances()}})
+		}
+		t := now()
+		after := change(tx, u, kind, -1, t)
+		exec(tx, "UPDATE durl_url SET expiration_time=0,update_time=? WHERE id=?", t, id)
+		// Keep quota_type=trial as the original creation source for audit.
+		record(tx, u.id, kind, -1, after, "upgrade", "体验短链转为长期", id, u.name, "permanent-"+strconv.FormatInt(id, 10), "")
+		charged = true
+	}
+	return obj{"id": id, "url": tool.FullShortURL(code), "expires": 0, "kind": kind, "charged": charged, "balances": u.balances()}
 }

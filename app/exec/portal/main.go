@@ -175,7 +175,8 @@ func main() {
 
 var username = regexp.MustCompile("^[a-zA-Z0-9_-]{3,32}$")
 
-const trialSeconds = 72 * 3600
+const trialCreationSeconds = 14 * 24 * 3600
+const trialLinkSeconds = 7 * 24 * 3600
 
 func password(v string) string {
 	require(len(v) >= 8 && len(v) <= 72)
@@ -203,7 +204,7 @@ func auth(w http.ResponseWriter, r *http.Request, register bool) obj {
 		check(e)
 		h := password(p.Password)
 		t := now()
-		res, e := tx.Exec("INSERT INTO durl_user(username,password_hash,trial_expired_at,created_at) VALUES(?,?,?,?)", p.Username, h, t+trialSeconds, t)
+		res, e := tx.Exec("INSERT INTO durl_user(username,password_hash,trial_expired_at,created_at) VALUES(?,?,?,?)", p.Username, h, t+trialCreationSeconds, t)
 		if duplicate(e) {
 			fail(409, "用户名已存在")
 		}
@@ -265,6 +266,13 @@ func portal(w http.ResponseWriter, r *http.Request, path string) obj {
 	case "GET links":
 		result = listLinks(tx, r, u.id)
 	default:
+		if r.Method == "POST" && strings.HasPrefix(path, "links/") && strings.HasSuffix(path, "/permanent") {
+			id, err := strconv.ParseInt(strings.TrimSuffix(strings.TrimPrefix(path, "links/"), "/permanent"), 10, 64)
+			require(err == nil && id > 0)
+			limit("upgrade:"+u.name, 20)
+			result = upgradeLink(tx, &u, id)
+			break
+		}
 		if !strings.HasPrefix(path, "links/") || (r.Method != "PATCH" && r.Method != "DELETE") {
 			fail(404, "不存在")
 		}

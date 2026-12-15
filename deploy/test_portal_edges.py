@@ -9,11 +9,11 @@ new=registration(generate())
 c=call('register',new)
 uid=int(manage('users?q='+new['username'])['rows'][0]['id'])
 sql(f'UPDATE durl_user SET trial_expired_at=UNIX_TIMESTAMP() WHERE id={uid}')
-assert call('links',create(term='trial_3d'),c,expect=409)['error']=='TRIAL_EXPIRED'
+assert call('links',create(term='trial_7d'),c,expect=409)['error']=='TRIAL_EXPIRED'
 sql(f'UPDATE durl_user SET trial_expired_at=UNIX_TIMESTAMP()+2 WHERE id={uid}')
-v=call('links',create(term='trial_3d'),c)
+v=call('links',create(term='trial_7d'),c)
 code=v['url'].split('/')[-1]
-assert v['expires']>time.time()+259190
+assert v['expires']>time.time()+604790
 sql(f"UPDATE durl_url SET expiration_time=UNIX_TIMESTAMP()+2 WHERE id={v['id']}")
 jump(code,302)
 time.sleep(2.05)

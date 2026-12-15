@@ -2,7 +2,7 @@
 <header><div class="logo"><b>↗</b>ShortLink</div><div id="account" hidden><span id="who"></span>　<button id="logout">退出登录</button></div></header>
 <main>
 <div class="hero" id="hero" hidden>
-<div><h1>把长网址变成<br><em>好记的短链接</em></h1><p>随机生成，或自定义专属短码。<br>凭邀请码注册，即可体验 1 条三天短链。</p><div class="sample">↗　s.jokertest.eu.cc/summer</div></div>
+<div><h1>把长网址变成<br><em>好记的短链接</em></h1><p>随机生成，或自定义专属短码。<br>凭邀请码注册，赠送 1 条支持自定义的体验额度。<br>注册后 14 天内可创建，短链自创建起有效 7 天。</p><div class="sample">↗　s.jokertest.eu.cc/summer</div></div>
 <section><nav><button class="active" id="signin">登录</button><button id="signup">邀请注册</button></nav>
 <form id="auth"><label>用户名<input required name="username" autocomplete="username" pattern="[a-zA-Z0-9_\-]{3,32}" placeholder="3–32 位字母、数字、下划线或连字符"></label>
 <label>密码<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72" placeholder="至少 8 位"></label>
@@ -14,7 +14,7 @@
 <section><h2>创建短链</h2><form id="create">
 <label>目标网址<input name="target" type="url" required maxlength="2048" placeholder="https://example.com/your-long-link"></label>
 <div class="row">
-<label class="grow">有效期<select name="term"><option value="trial_3d">短期 · 3 天</option><option value="permanent">长期</option></select></label>
+<label class="grow">有效期<select name="term"><option value="trial_7d">短期 · 7 天</option><option value="permanent">长期</option></select></label>
 <label class="grow">短码类型<select name="mode"><option value="random">随机生成</option><option value="custom">自定义短码</option></select></label>
 <label hidden id="custom" class="grow">自定义短码<input name="customCode" disabled pattern="[a-zA-Z0-9_\-]{3,32}" maxlength="32" placeholder="3–32 位字母、数字、_ 或 -"></label>
 <label class="grow">备注（可选）<input name="remark" maxlength="200" placeholder="例如：活动主页"></label></div>
@@ -53,10 +53,10 @@ function quotaMissing(k){
  $('quotaModal').showModal()
 }
 function hint(){
- const custom=fields.mode.value==='custom',trial=fields.term.value==='trial_3d'
+ const custom=fields.mode.value==='custom',trial=fields.term.value==='trial_7d'
  $('custom').hidden=!custom;fields.customCode.disabled=!custom;fields.customCode.required=custom
  const k=trial?'trial':fields.mode.value,b=me.balances,n=b[k]
- $('hint').innerHTML=n?'消耗 1 条'+kinds[k]+'额度，当前剩余 '+n+' 条'+(trial?'<br><small>预计到期 '+date(Date.now()/1000+259200)+'</small>':''):
+ $('hint').innerHTML=n?'消耗 1 条'+kinds[k]+'额度，当前剩余 '+n+' 条'+(trial?'<br><small>预计到期 '+date(Date.now()/1000+604800)+'</small>':''):
  trial?'体验'+b.trialState+'，请改选长期。':'请购买'+kinds[k]+'兑换码。 <button type="button" onclick="buy()">购买兑换码</button> <button type="button" onclick="redeemDialog()">已有兑换码</button>'
 }
 form.oninput=()=>{hint();$('result').hidden=true;form.querySelector('.error').textContent=''}
@@ -68,7 +68,7 @@ bind('create',async data=>{
  try{
  // Refresh before checking: redemption in another tab may have changed the balance.
  const latest=await api('me');render(latest.balances)
- const k=data.term==='trial_3d'?'trial':data.mode
+ const k=data.term==='trial_7d'?'trial':data.mode
  if(!me.balances[k]){quotaMissing(k);return}
  const v=await api('links',{...data,requestId:linkKey(data)})
  linkKey=retryKey();render(v.balances);$('result').hidden=false;form.querySelector('.error').textContent=''
@@ -78,12 +78,25 @@ bind('create',async data=>{
 })
 async function list(){
  const v=await api('links?page='+page+'&q='+encodeURIComponent($('q').value))
- table(['短链与目标网址','备注','类型','有效期','状态','操作'],v.rows.map((x,i)=>[linkCell(x),esc(x.remark),x.code_type==='custom'?'自定义':'随机',date(x.expiration_time),statusOf(x),['复制','备注',+x.is_disabled?'启用':'停用','删除'].map(a=>'<button data-i="'+i+'">'+a+'</button>').join('')]))
+ table(['短链与目标网址','备注','类型','有效期','状态','操作'],v.rows.map((x,i)=>[linkCell(x),esc(x.remark),x.code_type==='custom'?'自定义':'随机',date(x.expiration_time),statusOf(x),['复制','备注',...(x.quota_type==='trial'&&+x.expiration_time?['转为长期']:[]),+x.is_disabled?'启用':'停用','删除'].map(a=>'<button data-i="'+i+'">'+a+'</button>').join('')]))
  pagination(v.more)
  $('table').onclick=async e=>{
  const x=v.rows[e.target.dataset.i];if(!x)return
  const act=e.target.textContent
  if(act==='复制')return copy(x.url)
+ if(act==='转为长期'){
+  if(!confirm('将消耗 1 条'+kinds[x.code_type]+'额度，保留原短链和目标网址，转换后长期有效。确认转换？'))return
+  e.target.disabled=true
+  try{
+   const result=await api('links/'+x.id+'/permanent',{})
+   render(result.balances);$('result').hidden=true;await list()
+   toast(result.charged?'已转为长期，扣除 1 条'+kinds[result.kind]+'额度':'此短链已是长期，未重复扣减额度')
+  }catch(err){
+   if(err.balances)render(err.balances)
+   if(err.error==='QUOTA_INSUFFICIENT')quotaMissing(err.requiredQuota);else toast(err.message)
+  }finally{e.target.disabled=false}
+  return
+ }
  let data={}
  if(act==='删除'){if(!confirm('删除后无法恢复，不返还额度。确认删除？'))return}
  else if(act==='备注'){data.remark=prompt('修改备注',x.remark);if(data.remark===null)return}
