@@ -7,12 +7,14 @@
                     :inline="true"
                     :model="searchTermsValue"
                     class="demo-form-inline"
+                    @submit.native.prevent
                 >
                     <el-row :gutter="20">
                         <el-col :span="6">
                             <el-form-item label="短链接">
                                 <el-input
                                     v-model="searchTermsValue.shortKey"
+                                    @keydown.enter.native="onSearchEnter"
                                     clearable
                                     placeholder="请输入"
                                 ></el-input>
@@ -22,6 +24,7 @@
                             <el-form-item label="原始链接:">
                                 <el-input
                                     v-model="searchTermsValue.fullUrl"
+                                    @keydown.enter.native="onSearchEnter"
                                     clearable
                                     placeholder="请输入"
                                 ></el-input>
@@ -71,6 +74,7 @@
                                     @click="filterData"
                                     >查询</el-button
                                 >
+                                <el-button @click="resetSearch">重置</el-button>
                             </el-form-item>
                         </el-col>
                     </el-row>
@@ -309,6 +313,20 @@ export default {
             } catch (error) {
                 this.$message.error('复制失败，请选中链接手动复制');
             }
+        },
+        onSearchEnter(event) {
+            if (event.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            this.filterData();
+        },
+        resetSearch() {
+            this.searchTermsValue = {
+                shortKey: '',
+                fullUrl: '',
+                isFrozen: '',
+                temporalInterval: null
+            };
+            this.filterData();
         },
         // 获取筛选条件
         filterData() {
