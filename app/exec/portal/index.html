@@ -1,17 +1,17 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>短链工作台 · ShortLink</title><link rel="stylesheet" href="/app/style.css">
-<header><div class="logo"><b>↗</b>ShortLink</div><div id="account" hidden><span id="who"></span>　<button id="logout">退出登录</button></div></header>
+<body class="portal-ui"><header><div class="logo"><b>↗</b>ShortLink</div><div id="account" hidden><span id="who"></span>　<button id="logout">退出登录</button></div></header>
 <main>
 <div class="hero" id="hero" hidden>
-<div><h1>把长网址变成<br><em>好记的短链接</em></h1><p>随机生成，或自定义专属短码。<br>凭邀请码注册，赠送 1 条支持自定义的体验额度。<br>注册后 14 天内可创建，短链自创建起有效 7 天。</p><div class="sample">↗　s.jokertest.eu.cc/summer</div></div>
-<section><nav><button class="active" id="signin">登录</button><button id="signup">邀请注册</button></nav>
+<div class="hero-copy"><span class="eyebrow">让每一次分享，更进一步</span><h1>把长网址变成<br><em>好记的短链接</em></h1><p>随机生成，或自定义专属短码。<br>凭邀请码注册，赠送 1 条支持自定义的体验额度。<br>注册后 14 天内可创建，短链自创建起有效 7 天。</p><div class="sample"><span class="sample-icon" aria-hidden="true">↗</span><div><small>一个链接，连接更多可能</small><span>s.jokertest.eu.cc/summer</span></div></div><div class="hero-features"><span>自定义短码</span><span>独立额度</span><span>长期链接</span></div></div>
+<section class="auth-card"><span class="eyebrow">YOUR LINK SPACE</span><h2>欢迎来到 ShortLink</h2><p class="section-note">从这里开始，让分享更简单。</p><nav aria-label="登录或注册"><button class="active" id="signin">登录</button><button id="signup">邀请注册</button></nav>
 <form id="auth"><label>用户名<input required name="username" autocomplete="username" pattern="[a-zA-Z0-9_\-]{3,32}" placeholder="3–32 位字母、数字、下划线或连字符"></label>
 <label>密码<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72" placeholder="至少 8 位"></label>
 <label hidden id="inv">邀请码<input name="inviteCode" disabled placeholder="INV-…" autocomplete="off"></label>
 <p class="bad error"></p><button class="primary" style="width:100%" id="enter">登录工作台</button></form></section></div>
 <div id="work" hidden>
-<div class="split space"><h2 style="margin:0">我的额度</h2><div><button onclick="buy()">购买兑换码</button> <button onclick="redeemDialog()">兑换额度</button></div></div>
+<div class="workspace-heading"><span class="eyebrow">YOUR LINK SPACE</span><h1>让分享，简单一点。</h1><p>创建、管理你的短链接，每一次连接都清晰可见。</p></div><div class="split space"><h2 style="margin:0">我的额度</h2><div><button onclick="buy()">购买兑换码</button> <button class="primary" onclick="redeemDialog()">兑换额度</button></div></div>
 <div class="grid" id="balance"></div>
-<section><h2>创建短链</h2><form id="create">
+<section class="create-card"><div class="section-heading"><span class="section-icon" aria-hidden="true">↗</span><div><h2>创建短链</h2><p class="section-note">把长网址，变成值得分享的短链接。</p></div></div><form id="create">
 <label>目标网址<input name="target" type="url" required maxlength="2048" placeholder="https://example.com/your-long-link"></label>
 <div class="row">
 <label class="grow">有效期<select name="term"><option value="trial_7d">短期 · 7 天</option><option value="permanent">长期</option></select></label>
@@ -22,8 +22,8 @@
 <section><div class="split space"><h2>我的短链</h2><form id="search" class="row"><input id="q" class="grow" placeholder="短码、网址或备注"><button>搜索</button></form></div><div id="table" class="scroll"></div>
 <div class="row"><button id="prev">上一页</button><small id="num"></small><button id="next">下一页</button></div></section>
 </div></main>
-<dialog id="modal"><div class="split space"><h2 id="modalTitle"></h2><button onclick="$('modal').close()">关闭</button></div><div id="info"></div><form id="redeem"><label>兑换码<input name="code" required autocomplete="off" placeholder="RND-… 或 CUS-…"></label><p class="error bad"></p><button class="primary">确认兑换</button></form></dialog>
-<dialog id="quotaModal"><div class="split space"><h2>对应额度不足</h2><button type="button" onclick="$('quotaModal').close()">关闭</button></div><p id="quotaMessage"></p><div class="row"><button type="button" class="primary" onclick="$('quotaModal').close();buy()">购买兑换码</button><button type="button" onclick="$('quotaModal').close();redeemDialog()">已有兑换码</button></div></dialog>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="split space"><h2 id="modalTitle"></h2><button onclick="$('modal').close()">关闭</button></div><div id="info"></div><form id="redeem"><label>兑换码<input name="code" required autocomplete="off" placeholder="RND-… 或 CUS-…"></label><p class="error bad"></p><button class="primary">确认兑换</button></form></dialog>
+<dialog id="quotaModal" aria-labelledby="quotaTitle"><div class="split space"><h2 id="quotaTitle">对应额度不足</h2><button type="button" onclick="$('quotaModal').close()">关闭</button></div><p id="quotaMessage"></p><div class="row"><button type="button" class="primary" onclick="$('quotaModal').close();buy()">购买兑换码</button><button type="button" onclick="$('quotaModal').close();redeemDialog()">已有兑换码</button></div></dialog>
 <div role="status" id="toast"></div><script src="/app/common.js"></script><script>
 let me,register=false,linkKey=retryKey(),redeemKey=retryKey()
 const form=$('create'),fields=form.elements
@@ -37,7 +37,7 @@ $('signin').onclick=()=>tab(false);$('signup').onclick=()=>tab(true)
 bind('auth',async data=>{await api(register?'register':'login',data);location.reload()})
 $('logout').onclick=async()=>{await api('logout',{});location.reload()}
 function redeemDialog(){
- $('modalTitle').textContent='兑换长期额度';$('info').textContent='';$('redeem').hidden=false;$('modal').showModal()
+ $('modalTitle').textContent='兑换长期额度';$('info').textContent='输入兑换码，即可增加对应的长期随机或自定义额度。';$('redeem').hidden=false;$('modal').showModal()
 }
 function buy(){
  if(/^https:\/\//i.test(me.purchase)){window.open(me.purchase,'_blank','noopener');return}
@@ -45,7 +45,7 @@ function buy(){
 }
 function render(b){
  me.balances=b
- $('balance').innerHTML=Object.keys(kinds).map(k=>'<section>'+kinds[k]+'额度<strong>'+b[k]+' 条</strong><small>'+(k==='trial'?b.trialState+' · 截止 '+date(b.until):'长期有效')+'</small></section>').join('')
+ $('balance').innerHTML=Object.keys(kinds).map(k=>'<section class="quota-card quota-'+k+'"><div class="quota-heading"><span>'+kinds[k]+'额度</span><span class="quota-symbol" aria-hidden="true">'+({trial:'✦',random:'↗',custom:'#'}[k])+'</span></div><strong>'+b[k]+' <span>条</span></strong><small>'+(k==='trial'?b.trialState+' · 截止 '+date(b.until):'长期有效')+'</small></section>').join('')
  hint()
 }
 function quotaMissing(k){
@@ -111,4 +111,4 @@ async function init(){
  setInterval(()=>{const b=me.balances;if(b.trial&&b.until*1000<=Date.now())render({...b,trial:0,trialState:'已过期'});else hint()},30000)
 }
 init()
-</script></html>
+</script></body></html>
