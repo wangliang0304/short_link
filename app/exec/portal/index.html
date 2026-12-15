@@ -23,6 +23,7 @@
 <div class="row"><button id="prev">上一页</button><small id="num"></small><button id="next">下一页</button></div></section>
 </div></main>
 <dialog id="modal"><div class="split space"><h2 id="modalTitle"></h2><button onclick="$('modal').close()">关闭</button></div><div id="info"></div><form id="redeem"><label>兑换码<input name="code" required autocomplete="off" placeholder="RND-… 或 CUS-…"></label><p class="error bad"></p><button class="primary">确认兑换</button></form></dialog>
+<dialog id="quotaModal"><div class="split space"><h2>对应额度不足</h2><button type="button" onclick="$('quotaModal').close()">关闭</button></div><p id="quotaMessage"></p><div class="row"><button type="button" class="primary" onclick="$('quotaModal').close();buy()">购买兑换码</button><button type="button" onclick="$('quotaModal').close();redeemDialog()">已有兑换码</button></div></dialog>
 <div role="status" id="toast"></div><script src="/app/common.js"></script><script>
 let me,register=false,linkKey=retryKey(),redeemKey=retryKey()
 const form=$('create'),fields=form.elements
@@ -47,11 +48,14 @@ function render(b){
  $('balance').innerHTML=Object.keys(kinds).map(k=>'<section>'+kinds[k]+'额度<strong>'+b[k]+' 条</strong><small>'+(k==='trial'?b.trialState+' · 截止 '+date(b.until):'长期有效')+'</small></section>').join('')
  hint()
 }
+function quotaMissing(k){
+ $('quotaMessage').textContent=k==='trial'?'体验额度'+me.balances.trialState+'。短期短链仅使用体验额度；如需继续创建，请选择长期，并使用对应的随机或自定义额度。':kinds[k]+'额度不足，请购买并兑换'+kinds[k]+'兑换码。随机和自定义额度独立扣减，不会互相抵扣。'
+ $('quotaModal').showModal()
+}
 function hint(){
  const custom=fields.mode.value==='custom',trial=fields.term.value==='trial_3d'
  $('custom').hidden=!custom;fields.customCode.disabled=!custom;fields.customCode.required=custom
  const k=trial?'trial':fields.mode.value,b=me.balances,n=b[k]
- $('generate').hidden=!n
  $('hint').innerHTML=n?'消耗 1 条'+kinds[k]+'额度，当前剩余 '+n+' 条'+(trial?'<br><small>预计到期 '+date(Date.now()/1000+259200)+'</small>':''):
  trial?'体验'+b.trialState+'，请改选长期。':'请购买'+kinds[k]+'兑换码。 <button type="button" onclick="buy()">购买兑换码</button> <button type="button" onclick="redeemDialog()">已有兑换码</button>'
 }
@@ -62,11 +66,15 @@ bind('redeem',async data=>{
 })
 bind('create',async data=>{
  try{
+ // Refresh before checking: redemption in another tab may have changed the balance.
+ const latest=await api('me');render(latest.balances)
+ const k=data.term==='trial_3d'?'trial':data.mode
+ if(!me.balances[k]){quotaMissing(k);return}
  const v=await api('links',{...data,requestId:linkKey(data)})
  linkKey=retryKey();render(v.balances);$('result').hidden=false;form.querySelector('.error').textContent=''
  $('result').innerHTML='<a target="_blank" rel="noopener" href="'+esc(v.url)+'">'+esc(v.url)+'</a> <button id="copy">复制</button><br>已扣 1 条'+kinds[v.kind]+'额度，剩余 '+v.balances[v.kind]+' 条 · '+(v.expires?'到期 '+date(v.expires):'长期有效')
  $('copy').onclick=()=>copy(v.url);page=0;$('q').value='';await list()
- }catch(e){if(e.balances)render(e.balances);throw e}
+ }catch(e){if(e.balances)render(e.balances);if(['QUOTA_INSUFFICIENT','TRIAL_USED','TRIAL_EXPIRED'].includes(e.error)){quotaMissing(e.requiredQuota);return}throw e}
 })
 async function list(){
  const v=await api('links?page='+page+'&q='+encodeURIComponent($('q').value))
