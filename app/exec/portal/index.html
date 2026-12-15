@@ -14,8 +14,8 @@
 <section class="create-card"><div class="section-heading"><span class="section-icon" aria-hidden="true">↗</span><div><h2>创建短链</h2><p class="section-note">把长网址，变成值得分享的短链接。</p></div></div><form id="create">
 <label>目标网址<input name="target" type="url" required maxlength="2048" placeholder="https://example.com/your-long-link"></label>
 <div class="row">
-<label class="grow">有效期<select name="term"><option value="trial_7d">短期 · 7 天</option><option value="permanent">长期</option></select></label>
-<label class="grow">短码类型<select name="mode"><option value="random">随机生成</option><option value="custom">自定义短码</option></select></label>
+<fieldset class="choice-field"><legend>有效期</legend><div class="segmented-choice"><label><input type="radio" name="term" value="trial_7d" checked><span>短期 · 7 天</span></label><label><input type="radio" name="term" value="permanent"><span>长期</span></label></div></fieldset>
+<fieldset class="choice-field"><legend>短码类型</legend><div class="segmented-choice"><label><input type="radio" name="mode" value="random" checked><span>随机生成</span></label><label><input type="radio" name="mode" value="custom"><span>自定义短码</span></label></div></fieldset>
 <label hidden id="custom" class="grow">自定义短码<input name="customCode" disabled pattern="[a-zA-Z0-9_\-]{3,32}" maxlength="32" placeholder="3–32 位字母、数字、_ 或 -"></label>
 <label class="grow">备注（可选）<input name="remark" maxlength="200" placeholder="例如：活动主页"></label></div>
 <div class="split"><div id="hint"></div><button id="generate" class="primary">生成短链</button></div><p class="error bad"></p></form><div hidden id="result" class="notice"></div></section>

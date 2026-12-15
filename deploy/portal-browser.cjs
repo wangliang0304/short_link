@@ -27,8 +27,8 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  await p.waitForSelector('#work:visible')
  await p.fill('[name=target]','https://example.org/test')
  await p.fill('[name=remark]','保留备注')
- await p.selectOption('[name=term]','permanent')
- await p.selectOption('[name=mode]','custom')
+ await p.check('[name=term][value=permanent]')
+ await p.check('[name=mode][value=custom]')
  await p.fill('[name=customCode]','U'+Date.now())
  async function redeem(code){
  await p.locator('#hint').getByText('已有兑换码').click()
@@ -47,14 +47,14 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict');
  await p.setViewportSize({width:390,height:844})
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  // Used trial still leaves the create action available, with an explicit dialog.
- await p.selectOption('[name=term]','trial_7d')
- await p.selectOption('[name=mode]','random')
+ await p.check('[name=term][value=trial_7d]')
+ await p.check('[name=mode][value=random]')
  await p.click('#generate');await p.waitForSelector('#copy')
  await p.click('#generate');await p.waitForSelector('#quotaModal[open]')
  assert.match(await p.innerText('#quotaMessage'),/体验额度已用完/)
  await p.locator('#quotaModal button').first().click()
  // Redeemed random quota creates a permanent link without spending custom quota.
- await p.selectOption('[name=term]','permanent')
+ await p.check('[name=term][value=permanent]')
  await p.click('#generate');await p.waitForSelector('#copy')
  assert.match(await p.innerText('#result'),/已扣 1 条长期随机额度/)
  await p.click('#generate');await p.waitForSelector('#quotaModal[open]')
